@@ -54,8 +54,8 @@ app.use('/api', queueRoutes);
 app.use('/api', bookingsRoutes);
 app.use('/api', userRoutes);
 
-// 404 handler for unmatched API routes
-app.use('/api', (_req, res) => {
+// 404 handler for unmatched routes
+app.use((_req, res) => {
   res.status(404).json({ error: 'Endpoint not found' });
 });
 
@@ -72,12 +72,29 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
 // Socket.io Setup
 initializeSocketIO(io);
 
-const PORT = process.env.PORT || 5000;
+const PORT = Number(process.env.PORT) || 5000;
 
+server.on('error', (err: any) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`\n❌ Error: Port ${PORT} is already in use by another process.`);
+    console.error(`To fix this:`);
+    console.error(`- Kill the process running on port ${PORT} (e.g. npx kill-port ${PORT} or check Task Manager)`);
+    console.error(`- Or set PORT=<different_port> in your backend .env file.\n`);
+  } else {
+    console.error('Server error:', err);
+  }
+  process.exit(1);
+});
+
+// Start Server immediately and connect to database
 const startServer = async () => {
-  await connectDB();
   const runningServer = server.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
+  });
+
+  // Connect to DB asynchronously so server is immediately responsive
+  connectDB().catch((err) => {
+    console.error('Failed to initialize database connection:', err);
   });
 
   const handleShutdown = async (signal: string) => {
