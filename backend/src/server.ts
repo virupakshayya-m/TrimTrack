@@ -3,6 +3,7 @@ import http from 'http';
 import { Server } from 'socket.io';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import path from 'path';
 import { connectDB } from './config/db';
 import authRoutes from './routes/auth';
 import userRoutes from './routes/users';
@@ -14,6 +15,8 @@ import bookingsRoutes from './routes/bookings';
 import { initializeSocketIO } from './lib/socketio';
 
 dotenv.config();
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 const app = express();
 const server = http.createServer(app);
@@ -51,8 +54,8 @@ app.use('/api', queueRoutes);
 app.use('/api', bookingsRoutes);
 app.use('/api', userRoutes);
 
-// 404 handler for API routes
-app.use('/api/*', (_req, res) => {
+// 404 handler for unmatched API routes
+app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'Endpoint not found' });
 });
 
