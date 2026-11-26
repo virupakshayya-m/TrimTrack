@@ -17,42 +17,42 @@ export default function BarberQueue() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900">Full Queue View</h1>
+      <h1 className="text-2xl font-bold text-foreground">Full Queue View</h1>
 
       {myQueue ? (
         <>
           <div className="grid grid-cols-3 gap-4">
-            <Card><CardContent className="pt-4"><div className="text-2xl font-bold">{myQueue.activeQueue.length}</div><div className="text-xs text-gray-500">Active</div></CardContent></Card>
-            <Card><CardContent className="pt-4"><div className="text-2xl font-bold">{myQueue.waitlist.length}</div><div className="text-xs text-gray-500">Waitlisted</div></CardContent></Card>
-            <Card><CardContent className="pt-4"><div className="text-2xl font-bold">{myQueue.upcomingAppointments.length}</div><div className="text-xs text-gray-500">Upcoming</div></CardContent></Card>
+            <Card><CardContent className="pt-4"><div className="text-2xl font-bold text-foreground">{myQueue.activeQueue.length}</div><div className="text-xs text-muted-foreground mt-0.5">Active</div></CardContent></Card>
+            <Card><CardContent className="pt-4"><div className="text-2xl font-bold text-foreground">{myQueue.waitlist.length}</div><div className="text-xs text-muted-foreground mt-0.5">Waitlisted</div></CardContent></Card>
+            <Card><CardContent className="pt-4"><div className="text-2xl font-bold text-foreground">{myQueue.upcomingAppointments.length}</div><div className="text-xs text-muted-foreground mt-0.5">Upcoming</div></CardContent></Card>
           </div>
 
           <div>
-            <h2 className="text-lg font-semibold text-gray-900 mb-3">Active Queue</h2>
+            <h2 className="text-lg font-semibold text-foreground mb-3">Active Queue</h2>
             {myQueue.activeQueue.length === 0 ? (
-              <div className="text-center py-8 text-gray-400 border-2 border-dashed rounded-xl">No active customers</div>
+              <div className="text-center py-8 text-muted-foreground/60 border-2 border-dashed rounded-xl">No active customers</div>
             ) : (
               <div className="space-y-2">
                 {myQueue.activeQueue.map((b, i) => (
                   <Card key={b.id}>
                     <CardContent className="py-3">
                       <div className="flex items-center gap-3">
-                        <span className="text-lg font-black text-gray-300 w-6">#{b.position > 0 ? b.position : i+1}</span>
+                        <span className="text-lg font-bold text-muted-foreground/50 w-6">#{b.position > 0 ? b.position : i+1}</span>
                         <div className="flex-1">
-                          <div className="font-medium flex items-center gap-2">
+                          <div className="font-medium flex items-center gap-2 text-foreground">
                             <span>{b.guestName || b.customer?.name || "Customer"}</span>
                             {b.bookingType === "appointment" && (
-                              <span className="text-[10px] bg-amber-100 text-amber-800 font-medium px-1.5 py-0.5 rounded">
+                              <span className="text-[10px] bg-amber-50 text-amber-700 border border-amber-200/80 font-medium px-1.5 py-0.5 rounded">
                                 Appointment {b.scheduledAt ? new Date(b.scheduledAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ""}
                               </span>
                             )}
                           </div>
-                          <div className="text-xs text-gray-500">{b.service?.name ?? "No service"} • {b.bookingType}</div>
+                          <div className="text-xs text-muted-foreground">{b.service?.name ?? "No service"} • {b.bookingType}</div>
                         </div>
-                        <span className={`text-xs px-2 py-0.5 rounded-full ${
-                          b.status === "serving" ? "bg-green-100 text-green-700" :
-                          b.bookingType === "appointment" && b.status === "pending" ? "bg-amber-100 text-amber-800 font-medium" :
-                          "bg-blue-100 text-blue-700"
+                        <span className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${
+                          b.status === "serving" ? "bg-emerald-50 text-emerald-700 border border-emerald-200" :
+                          b.bookingType === "appointment" && b.status === "pending" ? "bg-amber-50 text-amber-700 border border-amber-200" :
+                          "bg-blue-50 text-blue-700 border border-blue-200"
                         }`}>
                           {b.bookingType === "appointment" && b.status === "pending" ? "Reserved" : b.status}
                         </span>

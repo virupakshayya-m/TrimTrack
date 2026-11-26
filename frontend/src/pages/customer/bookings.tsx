@@ -7,13 +7,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 
 const statusColors: Record<string, string> = {
-  active: "bg-blue-100 text-blue-800",
-  serving: "bg-green-100 text-green-800",
-  pending: "bg-yellow-100 text-yellow-800",
-  completed: "bg-gray-100 text-gray-700",
-  cancelled: "bg-red-100 text-red-700",
-  waitlisted: "bg-orange-100 text-orange-700",
-  "no-show": "bg-rose-100 text-rose-800",
+  active: "bg-blue-50 text-blue-700 border border-blue-200",
+  serving: "bg-emerald-50 text-emerald-700 border border-emerald-200",
+  pending: "bg-amber-50 text-amber-700 border border-amber-200",
+  completed: "bg-muted text-muted-foreground border border-border",
+  cancelled: "bg-red-50 text-red-700 border border-red-200",
+  waitlisted: "bg-purple-50 text-purple-700 border border-purple-200",
+  "no-show": "bg-rose-50 text-rose-700 border border-rose-200",
 };
 
 export default function CustomerBookings() {
@@ -42,7 +42,7 @@ export default function CustomerBookings() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold text-gray-900">My Bookings</h1>
+      <h1 className="text-2xl font-bold text-foreground">My Bookings</h1>
       {(bookings ?? []).length === 0 ? (
         <div className="text-center py-12 text-gray-400">No bookings yet.</div>
       ) : (

@@ -187,13 +187,13 @@ export default function BarberDashboard() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">{barber?.name}</h1>
-          <p className="text-gray-500 text-sm mt-1">Barber Dashboard</p>
+          <h1 className="text-2xl font-bold text-foreground">{barber?.name}</h1>
+          <p className="text-muted-foreground text-sm mt-1">Barber Dashboard</p>
         </div>
         <div className="flex gap-2">
           <Dialog open={isWalkinOpen} onOpenChange={setIsWalkinOpen}>
             <DialogTrigger asChild>
-              <Button size="sm" variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100">
+              <Button size="sm" variant="outline" className="border-accent/40 text-accent-foreground hover:bg-accent/10">
                 Add Walk-in
               </Button>
             </DialogTrigger>
@@ -255,26 +255,26 @@ export default function BarberDashboard() {
       <div className="grid grid-cols-3 gap-4">
         <Card>
           <CardContent className="pt-4 pb-3">
-            <div className="text-2xl font-bold text-gray-900">{stats?.served ?? 0}</div>
-            <div className="text-xs text-gray-500 mt-1">Served today</div>
+            <div className="text-2xl font-bold text-foreground">{stats?.served ?? 0}</div>
+            <div className="text-xs text-muted-foreground mt-1">Served today</div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-4 pb-3">
-            <div className="text-2xl font-bold text-gray-900">{queue.length}</div>
-            <div className="text-xs text-gray-500 mt-1">In queue</div>
+            <div className="text-2xl font-bold text-foreground">{queue.length}</div>
+            <div className="text-xs text-muted-foreground mt-1">In queue</div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-4 pb-3">
-            <div className="text-2xl font-bold text-gray-900">{stats?.avgServiceTime ?? barber?.avgServiceTime}m</div>
-            <div className="text-xs text-gray-500 mt-1">Avg service time</div>
+            <div className="text-2xl font-bold text-foreground">{stats?.avgServiceTime ?? barber?.avgServiceTime}m</div>
+            <div className="text-xs text-muted-foreground mt-1">Avg service time</div>
           </CardContent>
         </Card>
       </div>
 
       <div>
-        <h2 className="text-lg font-semibold text-gray-900 mb-3">Current Queue</h2>
+        <h2 className="text-lg font-semibold text-foreground mb-3">Current Queue</h2>
         {queue.length === 0 ? (
           <div className="text-center py-8 text-gray-400 border-2 border-dashed rounded-xl">Queue is empty</div>
         ) : (

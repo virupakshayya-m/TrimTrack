@@ -67,7 +67,7 @@ function WaitTimer({ estimatedMinutes, isPositionOne }: { estimatedMinutes: numb
   const mins = Math.floor(remaining / 60);
   const secs = remaining % 60;
   return (
-    <span className="font-mono text-3xl font-bold text-amber-500">
+    <span className="font-mono text-3xl font-bold text-accent">
       {mins}:{secs.toString().padStart(2, "0")}
     </span>
   );
@@ -194,13 +194,13 @@ export default function CustomerDashboard() {
   };
 
   const statusColor: Record<string, string> = {
-    active: "bg-blue-100 text-blue-800",
-    serving: "bg-green-100 text-green-800",
-    pending: "bg-yellow-100 text-yellow-800",
-    waitlisted: "bg-orange-100 text-orange-800",
-    completed: "bg-gray-100 text-gray-800",
-    cancelled: "bg-red-100 text-red-800",
-    "no-show": "bg-rose-100 text-rose-800",
+    active: "bg-blue-50 text-blue-700 border border-blue-200",
+    serving: "bg-emerald-50 text-emerald-700 border border-emerald-200",
+    pending: "bg-amber-50 text-amber-700 border border-amber-200",
+    waitlisted: "bg-purple-50 text-purple-700 border border-purple-200",
+    completed: "bg-muted text-muted-foreground border border-border",
+    cancelled: "bg-red-50 text-red-700 border border-red-200",
+    "no-show": "bg-rose-50 text-rose-700 border border-rose-200",
   };
 
   const availableBarbers = (barbers ?? []).filter(b => b.isAccepting && !b.isPaused);
@@ -208,12 +208,12 @@ export default function CustomerDashboard() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Welcome, {user?.name}</h1>
-        <p className="text-gray-500 text-sm mt-1">Manage your queue position and bookings</p>
+        <h1 className="text-2xl font-bold text-foreground">Welcome, {user?.name}</h1>
+        <p className="text-muted-foreground text-sm mt-1">Manage your queue position and bookings</p>
       </div>
 
       {user?.penaltyPoints && user.penaltyPoints > 0 ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <div className="rounded-lg border border-red-200 bg-red-50/80 p-4 text-sm text-red-700">
           You have {user.penaltyPoints} penalty point{user.penaltyPoints > 1 ? "s" : ""} due to late cancellations.
           Cancel before 20 minutes to avoid penalties.
         </div>
@@ -232,11 +232,11 @@ export default function CustomerDashboard() {
               </AlertDescription>
             </Alert>
           )}
-          <Card className="border-2 border-amber-200 bg-amber-50">
+          <Card className="border border-border/80 bg-card shadow-sm hover:shadow-md transition-shadow">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-lg">Your Queue Status</CardTitle>
-              <span className={`text-xs px-2 py-1 rounded-full font-semibold ${statusColor[position.status] ?? "bg-gray-100 text-gray-700"}`}>
+              <CardTitle className="text-lg text-foreground">Your Queue Status</CardTitle>
+              <span className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${statusColor[position.status] ?? "bg-muted text-muted-foreground"}`}>
                 {position.status.charAt(0).toUpperCase() + position.status.slice(1)}
               </span>
             </div>
@@ -244,22 +244,22 @@ export default function CustomerDashboard() {
           <CardContent>
             {position.status === "serving" ? (
               <div className="text-center py-4">
-                <div className="text-4xl font-bold text-green-600 mb-2">It&apos;s your turn!</div>
-                <p className="text-gray-600">Please proceed to the barber chair.</p>
+                <div className="text-3xl font-extrabold text-emerald-600 mb-1">It&apos;s your turn!</div>
+                <p className="text-muted-foreground text-sm">Please proceed to the barber chair.</p>
               </div>
             ) : (
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-sm text-gray-500 mb-1">Position in queue</div>
-                  <div className="text-5xl font-black text-gray-900">#{position.position}</div>
+                  <div className="text-xs uppercase tracking-wider text-muted-foreground font-medium mb-1">Position in queue</div>
+                  <div className="text-4xl font-extrabold text-foreground">#{position.position}</div>
                   {position.bookingType === "appointment" && (
-                    <div className="text-xs text-amber-700 font-medium mt-1 bg-amber-100 px-2 py-0.5 rounded-full inline-block">
+                    <div className="text-xs text-amber-700 font-medium mt-1 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-full inline-block">
                       Reserved Appointment {position.scheduledAt ? `• ${new Date(position.scheduledAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ""}
                     </div>
                   )}
                 </div>
                 <div className="text-center">
-                  <div className="text-sm text-gray-500 mb-1">Estimated wait</div>
+                  <div className="text-xs uppercase tracking-wider text-muted-foreground font-medium mb-1">Estimated wait</div>
                   <WaitTimer 
                     estimatedMinutes={position.estimatedWaitMinutes} 
                     isPositionOne={position.position === 1}
@@ -290,7 +290,7 @@ export default function CustomerDashboard() {
       ) : (
         <Card>
           <CardContent className="py-8 text-center">
-            <p className="text-gray-500 mb-4">You are not currently in any queue.</p>
+            <p className="text-muted-foreground mb-4 text-sm">You are not currently in any queue.</p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Button
                 onClick={() => {
@@ -298,7 +298,7 @@ export default function CustomerDashboard() {
                   setSelectedService("");
                   setJoinModalOpen(true);
                 }}
-                className="bg-gray-900 text-white hover:bg-gray-800"
+                className="bg-primary text-primary-foreground hover:bg-primary/90"
               >
                 Join Queue
               </Button>
@@ -311,7 +311,7 @@ export default function CustomerDashboard() {
       )}
 
       <div>
-        <h2 className="text-lg font-semibold text-gray-900 mb-3">Live Queue — All Barbers</h2>
+        <h2 className="text-lg font-semibold text-foreground mb-3">Live Queue — All Barbers</h2>
         {barbersLoading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {[1, 2, 3].map(i => <Skeleton key={i} className="h-48 rounded-xl" />)}
@@ -327,27 +327,27 @@ export default function CustomerDashboard() {
                   <CardContent className="pt-5">
                     <div className="flex items-center justify-between mb-3">
                       <div>
-                        <div className="font-semibold text-gray-900">{barber.name}</div>
+                        <div className="font-semibold text-foreground">{barber.name}</div>
                         {barber.specialties && (
-                          <div className="text-xs text-gray-500 mt-0.5">{barber.specialties}</div>
+                          <div className="text-xs text-muted-foreground mt-0.5">{barber.specialties}</div>
                         )}
                       </div>
-                      <span className={`text-xs px-2 py-1 rounded-full font-semibold ${
-                        !barber.isAccepting ? "bg-red-100 text-red-700" :
-                        barber.isPaused ? "bg-yellow-100 text-yellow-700" :
-                        "bg-green-100 text-green-700"
+                      <span className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${
+                        !barber.isAccepting ? "bg-red-50 text-red-700 border border-red-200" :
+                        barber.isPaused ? "bg-amber-50 text-amber-700 border border-amber-200" :
+                        "bg-emerald-50 text-emerald-700 border border-emerald-200"
                       }`}>
                         {!barber.isAccepting ? "Closed" : barber.isPaused ? "Paused" : "Open"}
                       </span>
                     </div>
 
-                    <div className="flex justify-between text-sm text-gray-500 mb-2">
-                      <span className="flex items-center gap-1"><Users className="w-3 h-3" /> {barber.activeQueueCount} in queue</span>
-                      <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> ~{barber.estimatedWaitTime} min</span>
+                    <div className="flex justify-between text-sm text-muted-foreground mb-2">
+                      <span className="flex items-center gap-1"><Users className="w-3.5 h-3.5" /> {barber.activeQueueCount} in queue</span>
+                      <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> ~{barber.estimatedWaitTime} min</span>
                     </div>
-                    <div className="w-full bg-gray-100 rounded-full h-1.5 mb-3">
+                    <div className="w-full bg-muted rounded-full h-1.5 mb-3">
                       <div
-                        className="bg-amber-500 h-1.5 rounded-full transition-all"
+                        className="bg-accent h-1.5 rounded-full transition-all"
                         style={{ width: `${Math.min(100, ((barber.activeQueueCount ?? 0) / barber.maxQueueSize) * 100)}%` }}
                       />
                     </div>
@@ -356,37 +356,37 @@ export default function CustomerDashboard() {
                       <div className="space-y-1 mb-3">
                         {queueEntries.slice(0, 4).map((entry) => (
                           <div key={entry.id} className="flex items-center gap-2 text-xs">
-                            <span className="text-gray-300 font-mono w-4">#{entry.position > 0 ? entry.position : 0}</span>
+                            <span className="text-muted-foreground/60 font-mono w-4">#{entry.position > 0 ? entry.position : 0}</span>
                             <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                              entry.status === "serving" ? "bg-green-500" :
+                              entry.status === "serving" ? "bg-emerald-500" :
                               entry.bookingType === "appointment" ? "bg-amber-500" :
                               "bg-blue-400"
                             }`} />
-                            <span className="text-gray-700 font-medium truncate flex items-center gap-1">
+                            <span className="text-foreground font-medium truncate flex items-center gap-1">
                               <span>
                                 {entry.bookingType === "appointment" && entry.status === "pending"
                                   ? "Reserved Appt"
                                   : (entry.guestName || entry.customer?.name || "Customer")}
                               </span>
                               {entry.bookingType === "appointment" && (
-                                <span className="text-[10px] text-amber-700 bg-amber-100 font-medium px-1 rounded">Appt</span>
+                                <span className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200/80 font-medium px-1 rounded">Appt</span>
                               )}
                             </span>
-                            <span className="text-gray-400 ml-auto shrink-0">{entry.service?.name ?? "—"}</span>
+                            <span className="text-muted-foreground ml-auto shrink-0">{entry.service?.name ?? "—"}</span>
                           </div>
                         ))}
                         {queueEntries.length > 4 && (
-                          <div className="text-xs text-gray-400 text-center">+{queueEntries.length - 4} more</div>
+                          <div className="text-xs text-muted-foreground text-center">+{queueEntries.length - 4} more</div>
                         )}
                       </div>
                     ) : barber.isAccepting ? (
-                      <div className="text-xs text-gray-400 text-center py-2 mb-2">Queue is empty</div>
+                      <div className="text-xs text-muted-foreground text-center py-2 mb-2">Queue is empty</div>
                     ) : null}
 
                     {barber.isAccepting && !barber.isPaused && (
                       <Button
                         size="sm"
-                        className="w-full bg-gray-900 text-white hover:bg-gray-800"
+                        className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
                         onClick={() => {
                           setSelectedBarber(String(barber.id));
                           setSelectedService("");

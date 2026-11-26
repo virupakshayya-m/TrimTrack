@@ -74,7 +74,7 @@ export default function AdminServices() {
                 </div>
               </div>
               <div className="flex gap-3">
-                <Button type="submit" size="sm" className="bg-gray-900 text-white hover:bg-gray-800" disabled={createService.isPending || updateService.isPending}>
+                <Button type="submit" size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90" disabled={createService.isPending || updateService.isPending}>
                   {editId ? "Update" : "Create"}
                 </Button>
                 <Button type="button" size="sm" variant="outline" onClick={() => { setShowForm(false); setEditId(null); }}>Cancel</Button>

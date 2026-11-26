@@ -4,6 +4,7 @@ import { useListBarbers, useListServices, useCreateBooking } from "@workspace/ap
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
@@ -186,24 +187,24 @@ export default function CustomerBook() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label className="mb-1.5 block">Date</Label>
-                <input
+                <Input
                   type="date"
                   value={date}
                   onChange={e => { setDate(e.target.value); setTime(""); }}
                   min={todayStr}
-                  className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className="w-full"
                 />
               </div>
               <div>
                 <Label className="mb-1.5 block">Time (09:00 AM – 09:00 PM)</Label>
-                <input
+                <Input
                   type="time"
                   value={time}
                   onChange={e => setTime(e.target.value)}
                   min={minTimeForDate}
                   max={maxTimeForService}
                   step={900}
-                  className={`w-full rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 ${hasConflict || isOutOfHours ? "border-red-400 bg-red-50" : "border-gray-200"}`}
+                  className={hasConflict || isOutOfHours ? "border-red-400 bg-red-50/60" : "w-full"}
                 />
                 {hasConflict && (
                   <p className="text-xs text-red-600 mt-1">This time slot is already booked.</p>
@@ -221,7 +222,7 @@ export default function CustomerBook() {
 
             <Button
               type="submit"
-              className="w-full bg-gray-900 text-white hover:bg-gray-800"
+              className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
               disabled={createBooking.isPending || hasConflict || isOutOfHours || !time || !barberId || !date}
             >
               {createBooking.isPending ? "Booking..." : "Confirm Appointment"}
