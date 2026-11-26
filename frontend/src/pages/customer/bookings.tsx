@@ -13,6 +13,7 @@ const statusColors: Record<string, string> = {
   completed: "bg-gray-100 text-gray-700",
   cancelled: "bg-red-100 text-red-700",
   waitlisted: "bg-orange-100 text-orange-700",
+  "no-show": "bg-rose-100 text-rose-800",
 };
 
 export default function CustomerBookings() {

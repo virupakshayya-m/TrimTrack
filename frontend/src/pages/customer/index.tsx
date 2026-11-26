@@ -189,6 +189,7 @@ export default function CustomerDashboard() {
     waitlisted: "bg-orange-100 text-orange-800",
     completed: "bg-gray-100 text-gray-800",
     cancelled: "bg-red-100 text-red-800",
+    "no-show": "bg-rose-100 text-rose-800",
   };
 
   const availableBarbers = (barbers ?? []).filter(b => b.isAccepting && !b.isPaused);
@@ -293,7 +294,7 @@ export default function CustomerDashboard() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {(barbers ?? []).map((barber) => {
-              const barberQueue = (queues ?? []).find(q => q.barberId === barber.id);
+              const barberQueue = (queues ?? []).find(q => String(q.barberId) === String(barber.id));
               const queueEntries = barberQueue?.activeQueue ?? [];
 
               return (

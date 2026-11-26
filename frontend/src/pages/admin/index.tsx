@@ -76,14 +76,14 @@ export default function AdminDashboard() {
     setResolvingBarber({ ...barber, bookingIds });
   };
 
-  const prevStatuses = useRef<{id: number, isPaused: boolean, isAccepting: boolean}[]>([]);
+  const prevStatuses = useRef<{id: string | number, isPaused: boolean, isAccepting: boolean}[]>([]);
 
   useEffect(() => {
     if (isLoading || !summary?.barberStatuses) return;
 
     if (prevStatuses.current.length > 0) {
       summary.barberStatuses.forEach(b => {
-        const prev = prevStatuses.current.find(p => p.id === b.id);
+        const prev = prevStatuses.current.find(p => String(p.id) === String(b.id));
         if (prev) {
           if (!prev.isPaused && b.isPaused) {
             toast({ title: "Queue Paused", description: `Barber ${b.name} paused their queue.` });
