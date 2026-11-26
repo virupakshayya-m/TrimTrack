@@ -42,7 +42,12 @@ router.get("/dashboard/summary", async (req, res) => {
     const totalServedToday = await Booking.countDocuments({ completedAt: { $gte: today, $lt: tomorrow } });
     const cancellationsToday = await Booking.countDocuments({ cancelledAt: { $gte: today, $lt: tomorrow } });
     const activeBarbers = allBarbers.filter(b => b.isAccepting && !b.isPaused).length;
-    const currentQueueSize = await Booking.countDocuments({ status: { $in: ["active", "serving"] } });
+    const currentQueueSize = await Booking.countDocuments({
+      $or: [
+        { status: { $in: ["active", "serving"] } },
+        { status: "pending", bookingType: "appointment", scheduledAt: { $gte: today, $lt: tomorrow } }
+      ]
+    });
 
     let totalWait = 0;
     for (const barber of allBarbers) {

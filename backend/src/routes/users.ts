@@ -3,6 +3,8 @@ import User from "../models/User";
 import Barber from "../models/Barber";
 import Booking from "../models/Booking";
 import { requireAuth, AuthRequest } from "../middlewares/auth";
+import { recalculatePositions } from "../lib/queue";
+import { emitQueueUpdated } from "../lib/socketio";
 
 const router = Router();
 
@@ -128,7 +130,7 @@ router.delete("/users/:userId", requireAuth as any, async (req: AuthRequest, res
     return res.status(404).json({ error: "User not found" });
   }
 
-  // Remove linked barber profile and cancel any active/pending bookings
+  // Remove linked barber profile and cancel any active/pending bookings for this barber
   const barber = await Barber.findOneAndDelete({ userId });
   if (barber) {
     await Booking.updateMany(
@@ -136,6 +138,25 @@ router.delete("/users/:userId", requireAuth as any, async (req: AuthRequest, res
       { status: "cancelled", cancelledAt: new Date(), notes: "Barber station was removed by shop admin." }
     );
   }
+
+  // Cancel any active or pending visits booked by this customer
+  const customerActiveBookings = await Booking.find({
+    customerId: userId,
+    status: { $in: ["pending", "active", "waitlisted"] }
+  });
+
+  if (customerActiveBookings.length > 0) {
+    await Booking.updateMany(
+      { customerId: userId, status: { $in: ["pending", "active", "waitlisted"] } },
+      { status: "cancelled", cancelledAt: new Date(), notes: "Customer account was removed by shop admin." }
+    );
+    const affectedBarberIds = Array.from(new Set(customerActiveBookings.map(b => b.barberId.toString())));
+    for (const bId of affectedBarberIds) {
+      await recalculatePositions(bId);
+      emitQueueUpdated(bId, { event: "customerLeft", reason: "accountDeleted" });
+    }
+  }
+
   await User.findByIdAndDelete(userId);
 
   res.json({ message: "User deleted successfully" });

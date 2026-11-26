@@ -49,7 +49,7 @@ export function SiteFooter() {
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
               </span>
               <span className="font-medium text-foreground">Shop Status:</span>
-              <span className="text-muted-foreground">Open Today • 9:00 AM – 8:00 PM</span>
+              <span className="text-muted-foreground">Open Today • 9:00 AM – 9:00 PM</span>
             </div>
             <div className="flex items-center gap-6 text-muted-foreground text-xs sm:text-sm">
               <span className="flex items-center gap-1.5">
@@ -216,9 +216,8 @@ export function SiteFooter() {
                   <Clock className="h-4 w-4 text-accent mt-0.5 shrink-0" />
                   <div>
                     <p className="font-medium text-foreground">Operating Hours</p>
-                    <p className="text-xs">Mon – Sat: 9:00 AM – 8:00 PM</p>
-                    <p className="text-xs">Sunday: 10:00 AM – 6:00 PM</p>
-                    <p className="text-[11px] text-muted-foreground/75 mt-0.5">Walk-ins close 30m before end of day</p>
+                    <p className="text-xs">Monday – Sunday: 9:00 AM – 9:00 PM</p>
+                    <p className="text-[11px] text-muted-foreground/75 mt-0.5">Appointments conclude before 9:00 PM</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-2.5 pt-1">
@@ -337,7 +336,7 @@ export function DashboardFooter({ user }: DashboardFooterProps) {
               <span className="font-medium text-foreground">TrimTrack Live</span>
             </div>
             <span>•</span>
-            <span className="hidden sm:inline">Operating Hours: 9:00 AM – 8:00 PM</span>
+            <span className="hidden sm:inline">Operating Hours: 9:00 AM – 9:00 PM</span>
             <span className="hidden sm:inline">•</span>
             <span>
               Connected as <span className="font-medium text-foreground">{user?.name}</span> ({user?.role})
@@ -401,10 +400,10 @@ export function FooterModals({ activeModal, onClose }: FooterModalsProps) {
           <div className="space-y-4 text-sm pt-2">
             <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-lg">
               <p className="font-semibold text-amber-700 dark:text-amber-300">
-                20% Late Cancellation Fee
+                Penalty Points Policy
               </p>
               <p className="text-xs text-muted-foreground mt-1">
-                If an appointment is cancelled within <strong>20 minutes</strong> of its scheduled start time, a 20% penalty is automatically applied to compensate the reserved barber.
+                If an appointment is cancelled within <strong>20 minutes</strong> of scheduled start time or marked as a no-show, <strong>1 penalty point</strong> is automatically added to the customer profile.
               </p>
             </div>
 
@@ -412,16 +411,16 @@ export function FooterModals({ activeModal, onClose }: FooterModalsProps) {
               <h4 className="font-medium text-foreground">Key Guidelines:</h4>
               <ul className="list-disc pl-5 space-y-1.5 text-xs text-muted-foreground">
                 <li>
-                  <strong>Free Cancellation:</strong> Appointments cancelled at least 20 minutes in advance incur zero penalty.
+                  <strong>Free Cancellation:</strong> Appointments cancelled at least 20 minutes in advance incur zero penalty points.
                 </li>
                 <li>
-                  <strong>Walk-In Queue:</strong> You can leave the walk-in queue at any time before your turn begins with no fee.
+                  <strong>Walk-In Queue:</strong> You can leave the walk-in queue at any time before your turn begins with no penalty points.
                 </li>
                 <li>
-                  <strong>No-Show Rule:</strong> If you are not present when called, the barber will hold your slot for up to 10 minutes before marking a no-show.
+                  <strong>No-Show Rule:</strong> If you are not present when called, the barber holds your slot for up to 10 minutes before recording a no-show.
                 </li>
                 <li>
-                  <strong>Rescheduling:</strong> To avoid penalties, reschedule your slot at least 20 minutes in advance.
+                  <strong>Account Standing:</strong> Accumulating 3 penalty points will trigger a profile warning. Keep cancellations early to maintain good standing!
                 </li>
               </ul>
             </div>
@@ -514,7 +513,7 @@ export function FooterModals({ activeModal, onClose }: FooterModalsProps) {
                 <Mail className="h-4 w-4 text-accent" /> support@trimtrack.com
               </div>
               <div className="flex items-center gap-2 text-muted-foreground text-xs">
-                <Clock className="h-3.5 w-3.5 text-accent" /> Phone lines open Mon–Sat: 8:30 AM – 8:30 PM
+                <Clock className="h-3.5 w-3.5 text-accent" /> Phone lines open Everyday: 8:30 AM – 9:00 PM
               </div>
             </div>
 
