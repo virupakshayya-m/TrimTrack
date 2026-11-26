@@ -5,6 +5,7 @@ import { useLogout } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Scissors, Calendar, Users, LayoutDashboard, Clock, LogOut, Menu } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { DashboardFooter } from "@/components/layout/SiteFooter";
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -73,12 +74,14 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
   return (
     <div className="min-h-screen bg-background flex flex-col md:flex-row">
-      {/* Mobile Nav */}
-      <div className="md:hidden flex items-center justify-between p-4 border-b bg-card">
-        <div className="flex items-center gap-2 font-bold text-lg">
-          <Scissors className="h-5 w-5 text-accent" />
-          <span>TrimTrack</span>
-        </div>
+      {/* Mobile Nav Header */}
+      <div className="md:hidden flex items-center justify-between p-4 border-b bg-card sticky top-0 z-30">
+        <Link href="/">
+          <div className="flex items-center gap-2 font-bold text-lg cursor-pointer">
+            <Scissors className="h-5 w-5 text-accent" />
+            <span>TrimTrack</span>
+          </div>
+        </Link>
         <Sheet>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon">
@@ -110,11 +113,13 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       </div>
 
       {/* Desktop Sidebar */}
-      <div className="hidden md:flex w-64 flex-col bg-sidebar border-r min-h-screen p-4">
-        <div className="flex items-center gap-2 font-bold text-xl mb-8 px-2">
-          <Scissors className="h-6 w-6 text-accent" />
-          <span>TrimTrack</span>
-        </div>
+      <div className="hidden md:flex w-64 flex-col bg-sidebar border-r min-h-screen p-4 shrink-0">
+        <Link href="/">
+          <div className="flex items-center gap-2 font-bold text-xl mb-8 px-2 cursor-pointer">
+            <Scissors className="h-6 w-6 text-accent" />
+            <span>TrimTrack</span>
+          </div>
+        </Link>
         <div className="flex flex-col gap-2 flex-1">
           {navLinks}
         </div>
@@ -130,11 +135,42 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         </div>
       </div>
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <main className="flex-1 p-4 md:p-8 overflow-y-auto">
-          {children}
+      {/* Main Content with Dashboard Footer */}
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen md:h-screen md:overflow-hidden">
+        <main className="flex-1 p-4 md:p-8 overflow-y-auto flex flex-col">
+          <div className="flex-1 pb-20 md:pb-8">
+            {children}
+          </div>
+          <DashboardFooter user={user} />
         </main>
+
+        {/* Mobile App Bottom Navigation Bar */}
+        <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-sm border-t px-2 py-1.5 flex items-center justify-around shadow-lg">
+          {links.map((link) => {
+            const isActive = location === link.href;
+            return (
+              <Link key={link.href} href={link.href}>
+                <div
+                  className={`flex flex-col items-center justify-center py-1 px-3 rounded-lg text-xs cursor-pointer transition-colors ${
+                    isActive
+                      ? "text-accent font-semibold"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <link.icon className={`h-5 w-5 ${isActive ? "text-accent" : ""}`} />
+                  <span className="text-[10px] mt-0.5 tracking-tight truncate max-w-[70px]">{link.label}</span>
+                </div>
+              </Link>
+            );
+          })}
+          <div
+            onClick={handleLogout}
+            className="flex flex-col items-center justify-center py-1 px-3 rounded-lg text-xs text-muted-foreground hover:text-destructive cursor-pointer transition-colors"
+          >
+            <LogOut className="h-5 w-5" />
+            <span className="text-[10px] mt-0.5 tracking-tight">Logout</span>
+          </div>
+        </div>
       </div>
     </div>
   );
