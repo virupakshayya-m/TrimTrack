@@ -8,7 +8,7 @@ import {
   useAddWalkin,
   useListServices
 } from "@workspace/api-client-react";
-import { getGetBarberDashboardQueryKey, getListBarbersQueryKey } from "@workspace/api-client-react";
+import { getGetBarberDashboardQueryKey, getListBarbersQueryKey, getListQueueQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -20,13 +20,15 @@ import {
   DialogHeader, 
   DialogTitle, 
   DialogTrigger,
-  DialogFooter
+  DialogFooter,
+  DialogDescription
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState, useEffect, useRef } from "react";
 import { useQueueSocket } from "@/hooks/use-queue-socket";
+import { UserX } from "lucide-react";
 
 export default function BarberDashboard() {
   const { user } = useAuth();
@@ -74,8 +76,47 @@ export default function BarberDashboard() {
   const [guestName, setGuestName] = useState("");
   const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
   const [isWalkinOpen, setIsWalkinOpen] = useState(false);
+  const [actionModalBooking, setActionModalBooking] = useState<any>(null);
+  const [isRemoving, setIsRemoving] = useState(false);
 
   const { data: services } = useListServices();
+
+  const handleRemoveBooking = async (bookingId: string | number, status: "no-show" | "cancelled") => {
+    if (!bookingId) return;
+    setIsRemoving(true);
+    try {
+      const token = localStorage.getItem("salon_token");
+      const res = await fetch(`/api/bookings/${bookingId}/status`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ status }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        toast({
+          title: "Error",
+          description: data.message || "Failed to update booking status.",
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({
+        title: status === "no-show" ? "Marked as No-Show" : "Booking Cancelled",
+        description: "Customer removed from queue.",
+      });
+      setActionModalBooking(null);
+      queryClient.invalidateQueries({ queryKey: getGetBarberDashboardQueryKey(barberId ?? 0) });
+      queryClient.invalidateQueries({ queryKey: getListQueueQueryKey() });
+      queryClient.invalidateQueries({ queryKey: getListBarbersQueryKey() });
+    } catch {
+      toast({ title: "Error", description: "Network error. Please try again.", variant: "destructive" });
+    } finally {
+      setIsRemoving(false);
+    }
+  };
 
   const addWalkin = useAddWalkin({
     mutation: {
@@ -271,6 +312,15 @@ export default function BarberDashboard() {
                           Complete
                         </Button>
                       ) : null}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
+                        onClick={() => setActionModalBooking(booking)}
+                        disabled={startServing.isPending || completeBooking.isPending}
+                      >
+                        Cancel / No-Show
+                      </Button>
                     </div>
                   </div>
                 </CardContent>
@@ -307,6 +357,14 @@ export default function BarberDashboard() {
                       >
                         Start Early
                       </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="border-red-200 text-red-600 hover:bg-red-50"
+                        onClick={() => setActionModalBooking(b)}
+                      >
+                        Cancel / No-Show
+                      </Button>
                     </div>
                   </div>
                 </CardContent>
@@ -315,6 +373,56 @@ export default function BarberDashboard() {
           </div>
         )}
       </div>
+
+      {/* Remove / No-Show Confirmation Dialog */}
+      <Dialog open={!!actionModalBooking} onOpenChange={(open) => !open && setActionModalBooking(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <UserX className="h-5 w-5" /> Remove from Station Queue
+            </DialogTitle>
+            <DialogDescription>
+              Choose whether to record a no-show or cancel the visit for{" "}
+              <strong className="text-foreground">
+                {actionModalBooking?.guestName || actionModalBooking?.customer?.name || "this customer"}
+              </strong>.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3 py-3 text-sm">
+            <div className="grid grid-cols-1 gap-2.5">
+              <Button
+                variant="outline"
+                className="justify-start border-amber-300 hover:bg-amber-50/80 text-left h-auto py-2.5 px-3"
+                onClick={() => handleRemoveBooking(actionModalBooking?.id, "no-show")}
+                disabled={isRemoving}
+              >
+                <div>
+                  <p className="font-semibold text-amber-900 text-xs">Mark as No-Show</p>
+                  <p className="text-[11px] text-muted-foreground">Customer was called but was not present in the shop.</p>
+                </div>
+              </Button>
+              <Button
+                variant="outline"
+                className="justify-start border-red-300 hover:bg-red-50/80 text-left h-auto py-2.5 px-3"
+                onClick={() => handleRemoveBooking(actionModalBooking?.id, "cancelled")}
+                disabled={isRemoving}
+              >
+                <div>
+                  <p className="font-semibold text-red-900 text-xs">Cancel Visit</p>
+                  <p className="text-[11px] text-muted-foreground">Customer requested cancellation or left the waiting area.</p>
+                </div>
+              </Button>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setActionModalBooking(null)} disabled={isRemoving}>
+              Keep in Queue
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

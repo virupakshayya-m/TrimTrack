@@ -170,6 +170,7 @@ router.patch("/bookings/:bookingId/:action", protect, async (req: any, res: any)
     if (action === "serve") status = "serving";
     else if (action === "complete") status = "completed";
     else if (action === "cancel") status = "cancelled";
+    else if (action === "no-show") status = "no-show";
     else if (action !== "status") {
       return res.status(404).json({ error: "Invalid route" });
     }
@@ -212,14 +213,14 @@ router.patch("/bookings/:bookingId/:action", protect, async (req: any, res: any)
     let penaltyApplied = false;
     let message = "Booking updated successfully";
 
-    if (status === "cancelled") {
+    if (status === "cancelled" || status === "no-show") {
       // Penalty Logic for appointments
       if (booking.bookingType === "appointment" && booking.scheduledAt) {
         const now = new Date();
         const diffMs = booking.scheduledAt.getTime() - now.getTime();
         const diffMins = diffMs / (1000 * 60);
 
-        if (diffMins < 20) { // 20 minute rule
+        if (status === "no-show" || diffMins < 20) { // No-show or late cancellation under 20 mins
           penaltyApplied = true;
           if (booking.customerId) {
             const user = await User.findById(booking.customerId);
@@ -228,12 +229,12 @@ router.patch("/bookings/:bookingId/:action", protect, async (req: any, res: any)
               await user.save();
             }
           }
-          message = "Cancelled with penalty (late cancellation).";
+          message = status === "no-show" ? "Marked as no-show with penalty." : "Cancelled with penalty (late cancellation).";
         } else {
           message = "Booking cancelled successfully.";
         }
       } else {
-        message = "Booking cancelled successfully.";
+        message = status === "no-show" ? "Marked as no-show." : "Booking cancelled successfully.";
       }
     }
 
@@ -245,11 +246,11 @@ router.patch("/bookings/:bookingId/:action", protect, async (req: any, res: any)
       // Increment barber's totalServed metric
       await Barber.findByIdAndUpdate(booking.barberId, { $inc: { totalServed: 1 } });
     }
-    if (status === "cancelled") booking.cancelledAt = new Date();
+    if (status === "cancelled" || status === "no-show") booking.cancelledAt = new Date();
 
     await booking.save();
 
-    if (["serving", "completed", "cancelled"].includes(status)) {
+    if (["serving", "completed", "cancelled", "no-show"].includes(status)) {
       await recalculatePositions(booking.barberId.toString());
       emitQueueUpdated(booking.barberId.toString(), { event: "statusChanged", bookingId: booking._id, status });
     }
