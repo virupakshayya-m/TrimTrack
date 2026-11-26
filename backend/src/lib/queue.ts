@@ -9,44 +9,226 @@ import {
   FAIRNESS_THRESHOLD_MINUTES,
 } from './priority';
 
-export type BookingStatus = "pending" | "active" | "serving" | "completed" | "cancelled" | "waitlisted";
+export type BookingStatus = "pending" | "active" | "serving" | "completed" | "cancelled" | "waitlisted" | "no-show";
 
-export const PRIORITY_APPOINTMENT = 4;
+export const PRIORITY_APPOINTMENT = 25;
 export const PRIORITY_WALKIN = 0;
 export const CANCELLATION_PENALTY_MINUTES = 20;
 export const MAX_PENALTY_POINTS = 3;
 
 export { FAIRNESS_THRESHOLD_MINUTES };
 
+export interface TimelineItem {
+  id: string;
+  bookingType: "walkin" | "appointment";
+  status: string;
+  scheduledAt?: Date;
+  durationMinutes: number;
+  projectedStartTime: Date;
+  projectedEndTime: Date;
+  estimatedWaitMinutes: number;
+  position: number;
+  guestName?: string | null;
+}
+
+// ---- Predictive Timeline Engine ----
+export async function buildBarberTimeline(barberId: string): Promise<{
+  serving: any | null;
+  timeline: TimelineItem[];
+  nextAvailableTime: Date;
+}> {
+  const barber = await Barber.findById(barberId);
+  const avgTime = barber?.avgServiceTime || 20;
+  const now = new Date();
+
+  // 1. Serving booking (in chair)
+  const servingBooking = await Booking.findOne({
+    barberId,
+    status: "serving",
+  });
+
+  let chairFreeTime = new Date(now);
+
+  if (servingBooking) {
+    let duration = avgTime;
+    if (servingBooking.serviceId) {
+      const svc = await Service.findById(servingBooking.serviceId);
+      if (svc?.durationMinutes) duration = svc.durationMinutes;
+    }
+    let elapsed = 0;
+    if (servingBooking.servedAt) {
+      elapsed = Math.floor((now.getTime() - new Date(servingBooking.servedAt).getTime()) / 60000);
+    } else {
+      elapsed = Math.floor(duration / 2);
+    }
+    const remaining = Math.max(2, duration - elapsed);
+    chairFreeTime = new Date(now.getTime() + remaining * 60000);
+  }
+
+  // 2. Active bookings (waiting in shop or checked-in appointments)
+  const activeBookings = await Booking.find({
+    barberId,
+    status: "active",
+  });
+
+  const queueCustomers: QueueCustomer[] = await Promise.all(
+    activeBookings.map(toQueueCustomer)
+  );
+  const sortedActiveCustomers = rebalanceQueue(queueCustomers);
+
+  const sortedActiveBookings: Array<{ booking: any; durationMinutes: number }> = [];
+  for (const c of sortedActiveCustomers) {
+    const b = activeBookings.find(ab => ab._id.toString() === c.id);
+    if (b) {
+      sortedActiveBookings.push({
+        booking: b,
+        durationMinutes: c.serviceTime,
+      });
+    }
+  }
+
+  // 3. Today's remaining pending appointments
+  const endOfDay = new Date(now);
+  endOfDay.setHours(23, 59, 59, 999);
+
+  const pendingAppointments = await Booking.find({
+    barberId,
+    bookingType: "appointment",
+    status: "pending",
+    scheduledAt: { $gte: now, $lte: endOfDay },
+  }).sort({ scheduledAt: 1 });
+
+  const pendingWithDuration = await Promise.all(
+    pendingAppointments.map(async (appt) => {
+      let duration = avgTime;
+      if (appt.serviceId) {
+        const svc = await Service.findById(appt.serviceId);
+        if (svc?.durationMinutes) duration = svc.durationMinutes;
+      }
+      return {
+        booking: appt,
+        durationMinutes: duration,
+        scheduledAt: new Date(appt.scheduledAt!),
+      };
+    })
+  );
+
+  // 4. Interleave active customers and scheduled appointments fairly
+  const timeline: TimelineItem[] = [];
+  let currentTimeCursor = new Date(chairFreeTime);
+
+  let activeIdx = 0;
+  let apptIdx = 0;
+
+  while (activeIdx < sortedActiveBookings.length || apptIdx < pendingWithDuration.length) {
+    const nextActive = activeIdx < sortedActiveBookings.length ? sortedActiveBookings[activeIdx] : null;
+    const nextAppt = apptIdx < pendingWithDuration.length ? pendingWithDuration[apptIdx] : null;
+
+    if (nextActive && !nextAppt) {
+      const start = new Date(currentTimeCursor);
+      const end = new Date(start.getTime() + nextActive.durationMinutes * 60000);
+      currentTimeCursor = end;
+      timeline.push({
+        id: nextActive.booking._id.toString(),
+        bookingType: nextActive.booking.bookingType,
+        status: nextActive.booking.status,
+        durationMinutes: nextActive.durationMinutes,
+        projectedStartTime: start,
+        projectedEndTime: end,
+        estimatedWaitMinutes: Math.max(0, Math.round((start.getTime() - now.getTime()) / 60000)),
+        position: timeline.length + 1,
+        guestName: nextActive.booking.guestName,
+      });
+      activeIdx++;
+    } else if (!nextActive && nextAppt) {
+      const start = new Date(Math.max(currentTimeCursor.getTime(), nextAppt.scheduledAt.getTime()));
+      const end = new Date(start.getTime() + nextAppt.durationMinutes * 60000);
+      currentTimeCursor = end;
+      timeline.push({
+        id: nextAppt.booking._id.toString(),
+        bookingType: "appointment",
+        status: nextAppt.booking.status,
+        scheduledAt: nextAppt.scheduledAt,
+        durationMinutes: nextAppt.durationMinutes,
+        projectedStartTime: start,
+        projectedEndTime: end,
+        estimatedWaitMinutes: Math.max(0, Math.round((start.getTime() - now.getTime()) / 60000)),
+        position: timeline.length + 1,
+        guestName: nextAppt.booking.guestName,
+      });
+      apptIdx++;
+    } else if (nextActive && nextAppt) {
+      const potentialActiveEnd = new Date(currentTimeCursor.getTime() + nextActive.durationMinutes * 60000);
+      // If the active customer can finish before or within 5 min of appointment slot, serve active first
+      if (potentialActiveEnd.getTime() <= nextAppt.scheduledAt.getTime() + 5 * 60000) {
+        const start = new Date(currentTimeCursor);
+        currentTimeCursor = potentialActiveEnd;
+        timeline.push({
+          id: nextActive.booking._id.toString(),
+          bookingType: nextActive.booking.bookingType,
+          status: nextActive.booking.status,
+          durationMinutes: nextActive.durationMinutes,
+          projectedStartTime: start,
+          projectedEndTime: potentialActiveEnd,
+          estimatedWaitMinutes: Math.max(0, Math.round((start.getTime() - now.getTime()) / 60000)),
+          position: timeline.length + 1,
+          guestName: nextActive.booking.guestName,
+        });
+        activeIdx++;
+      } else {
+        // Active would delay appointment: schedule appointment in its reserved slot
+        const start = new Date(Math.max(currentTimeCursor.getTime(), nextAppt.scheduledAt.getTime()));
+        const end = new Date(start.getTime() + nextAppt.durationMinutes * 60000);
+        currentTimeCursor = end;
+        timeline.push({
+          id: nextAppt.booking._id.toString(),
+          bookingType: "appointment",
+          status: nextAppt.booking.status,
+          scheduledAt: nextAppt.scheduledAt,
+          durationMinutes: nextAppt.durationMinutes,
+          projectedStartTime: start,
+          projectedEndTime: end,
+          estimatedWaitMinutes: Math.max(0, Math.round((start.getTime() - now.getTime()) / 60000)),
+          position: timeline.length + 1,
+          guestName: nextAppt.booking.guestName,
+        });
+        apptIdx++;
+      }
+    }
+  }
+
+  return {
+    serving: servingBooking,
+    timeline,
+    nextAvailableTime: currentTimeCursor,
+  };
+}
+
 // ---- Wait Time ----
 export async function calculateWaitTime(barberId: string): Promise<number> {
   const barber = await Barber.findById(barberId);
   if (!barber) return 0;
 
-  // Only currently serving and active queue customers count towards live queue wait time
-  const activeBookings = await Booking.find({
-    barberId,
-    status: { $in: ["active", "serving"] },
-  });
-
-  const avgTime = barber.avgServiceTime || 20;
-  const servingCount = activeBookings.filter(b => b.status === "serving").length;
-  const waitingCount = activeBookings.filter(b => b.status === "active").length;
-
-  const servingRemainingTime = servingCount > 0 ? Math.ceil(avgTime / 2) : 0;
-  return servingRemainingTime + waitingCount * avgTime;
+  const { nextAvailableTime } = await buildBarberTimeline(barberId);
+  return Math.max(0, Math.round((nextAvailableTime.getTime() - Date.now()) / 60000));
 }
 
 export async function calculateNextAvailableSlot(barberId: string): Promise<Date> {
-  const waitMinutes = await calculateWaitTime(barberId);
-  const now = new Date();
-  return new Date(now.getTime() + waitMinutes * 60000);
+  const { nextAvailableTime } = await buildBarberTimeline(barberId);
+  return nextAvailableTime;
 }
 
 export async function getActiveQueueCount(barberId: string): Promise<number> {
+  const now = new Date();
+  const endOfDay = new Date(now);
+  endOfDay.setHours(23, 59, 59, 999);
+
   const count = await Booking.countDocuments({
     barberId,
-    status: { $in: ["active", "serving"] },
+    $or: [
+      { status: { $in: ["active", "serving"] } },
+      { status: "pending", bookingType: "appointment", scheduledAt: { $gte: now, $lte: endOfDay } }
+    ],
   });
   return count;
 }
@@ -75,7 +257,7 @@ export async function activateDueAppointments(barberId: string): Promise<void> {
     {
       barberId,
       bookingType: "appointment",
-      status: "pending",
+      status: { $in: ["pending", "active"] },
       scheduledAt: { $lt: windowStart },
     },
     { status: "no-show" }
@@ -138,46 +320,54 @@ export async function recalculatePositions(barberId: string): Promise<void> {
   await activateDueAppointments(barberId);
   await updatePriorityScores(barberId);
 
-  // Only active customers in queue get positions 1, 2, 3...
-  const activeBookings = await Booking.find({
-    barberId,
-    status: "active",
-  });
+  const { serving, timeline } = await buildBarberTimeline(barberId);
 
-  const barber = await Barber.findById(barberId);
-  const avgTime = barber?.avgServiceTime ?? 20;
-
-  const queueCustomers: QueueCustomer[] = await Promise.all(
-    activeBookings.map(toQueueCustomer)
-  );
-
-  const sorted = rebalanceQueue(queueCustomers);
-
-  const servingCount = await Booking.countDocuments({ barberId, status: "serving" });
-  const baseWait = servingCount > 0 ? Math.ceil(avgTime / 2) : 0;
-
-  for (let i = 0; i < sorted.length; i++) {
-    const entry = sorted[i];
-    const position = i + 1;
-    const estimatedWait = baseWait + i * avgTime;
-
-    await Booking.findByIdAndUpdate(entry.id, {
-      position,
-      estimatedWaitMinutes: estimatedWait,
+  // 1. Update position and estimated wait time for each customer in the timeline
+  for (const item of timeline) {
+    await Booking.findByIdAndUpdate(item.id, {
+      position: item.position,
+      estimatedWaitMinutes: item.estimatedWaitMinutes,
     });
   }
 
-  // Set serving to position 0
-  await Booking.updateMany(
-    { barberId, status: "serving" },
-    { position: 0, estimatedWaitMinutes: 0 }
-  );
+  // 2. Set serving to position 0
+  if (serving) {
+    await Booking.findByIdAndUpdate(serving._id, {
+      position: 0,
+      estimatedWaitMinutes: 0,
+    });
+  }
 
-  // Keep pending appointments at position 0
+  // 3. Keep future appointments beyond today at position 0
+  const now = new Date();
+  const endOfDay = new Date(now);
+  endOfDay.setHours(23, 59, 59, 999);
+
   await Booking.updateMany(
-    { barberId, status: "pending" },
+    {
+      barberId,
+      status: "pending",
+      scheduledAt: { $gt: endOfDay },
+    },
     { position: 0, estimatedWaitMinutes: 0 }
   );
+}
+
+// ---- Background Queue Scheduler ----
+let schedulerInterval: NodeJS.Timeout | null = null;
+
+export function startQueueScheduler(intervalMs = 60000) {
+  if (schedulerInterval) return;
+  schedulerInterval = setInterval(async () => {
+    try {
+      const barbers = await Barber.find();
+      for (const barber of barbers) {
+        await recalculatePositions(barber._id.toString());
+      }
+    } catch (err) {
+      console.error("Queue scheduler error:", err);
+    }
+  }, intervalMs);
 }
 
 export async function applyStarvationPrevention(_barberId: string): Promise<void> {

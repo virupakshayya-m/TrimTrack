@@ -94,7 +94,10 @@ router.get("/dashboard/barber/:barberId", async (req, res) => {
 
     const currentQueue = await Booking.find({
       barberId,
-      status: { $in: ["active", "serving"] }
+      $or: [
+        { status: { $in: ["active", "serving"] } },
+        { status: "pending", bookingType: "appointment", scheduledAt: { $gte: today, $lt: tomorrow }, position: { $gt: 0 } }
+      ]
     }).sort({ position: 1 });
 
     const upcomingAppointments = await Booking.find({

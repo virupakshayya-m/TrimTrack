@@ -13,6 +13,7 @@ import dashboardRoutes from './routes/dashboard';
 import queueRoutes from './routes/queue';
 import bookingsRoutes from './routes/bookings';
 import { initializeSocketIO } from './lib/socketio';
+import { startQueueScheduler } from './lib/queue';
 
 dotenv.config();
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
@@ -93,9 +94,13 @@ const startServer = async () => {
   });
 
   // Connect to DB asynchronously so server is immediately responsive
-  connectDB().catch((err) => {
-    console.error('Failed to initialize database connection:', err);
-  });
+  connectDB()
+    .then(() => {
+      startQueueScheduler(60000);
+    })
+    .catch((err) => {
+      console.error('Failed to initialize database connection:', err);
+    });
 
   const handleShutdown = async (signal: string) => {
     console.log(`\n${signal} received. Closing server gracefully...`);

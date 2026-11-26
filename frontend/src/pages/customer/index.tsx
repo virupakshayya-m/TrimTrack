@@ -35,10 +35,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { Users, Clock, AlertCircle } from "lucide-react";
+import { Users, Clock, AlertCircle, Sparkles } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
-function WaitTimer({ estimatedMinutes }: { estimatedMinutes: number }) {
+function WaitTimer({ estimatedMinutes, isPositionOne }: { estimatedMinutes: number; isPositionOne?: boolean }) {
   const [remaining, setRemaining] = useState(estimatedMinutes * 60);
   const [prevMinutes, setPrevMinutes] = useState(estimatedMinutes);
 
@@ -52,6 +52,17 @@ function WaitTimer({ estimatedMinutes }: { estimatedMinutes: number }) {
     const timer = setInterval(() => setRemaining(r => Math.max(0, r - 1)), 1000);
     return () => clearInterval(timer);
   }, [remaining]);
+
+  if (isPositionOne && remaining <= 120) {
+    return (
+      <div className="flex flex-col items-center">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300 animate-pulse">
+          <Sparkles className="w-3.5 h-3.5 text-amber-600" /> Finishing Touches
+        </span>
+        <span className="text-[11px] text-amber-700 mt-1 font-medium">Almost ready • You&apos;re next</span>
+      </div>
+    );
+  }
 
   const mins = Math.floor(remaining / 60);
   const secs = remaining % 60;
@@ -241,11 +252,25 @@ export default function CustomerDashboard() {
                 <div>
                   <div className="text-sm text-gray-500 mb-1">Position in queue</div>
                   <div className="text-5xl font-black text-gray-900">#{position.position}</div>
+                  {position.bookingType === "appointment" && (
+                    <div className="text-xs text-amber-700 font-medium mt-1 bg-amber-100 px-2 py-0.5 rounded-full inline-block">
+                      Reserved Appointment {position.scheduledAt ? `• ${new Date(position.scheduledAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ""}
+                    </div>
+                  )}
                 </div>
                 <div className="text-center">
                   <div className="text-sm text-gray-500 mb-1">Estimated wait</div>
-                  <WaitTimer estimatedMinutes={position.estimatedWaitMinutes} />
+                  <WaitTimer 
+                    estimatedMinutes={position.estimatedWaitMinutes} 
+                    isPositionOne={position.position === 1}
+                  />
                 </div>
+              </div>
+            )}
+            {position.position === 1 && position.status === "active" && (
+              <div className="mt-3 text-xs bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2 rounded-lg flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-amber-600 shrink-0 animate-pulse" />
+                <span>The barber is currently finishing up the previous customer. You are next up!</span>
               </div>
             )}
             <div className="mt-4 flex gap-3">
@@ -332,8 +357,21 @@ export default function CustomerDashboard() {
                         {queueEntries.slice(0, 4).map((entry) => (
                           <div key={entry.id} className="flex items-center gap-2 text-xs">
                             <span className="text-gray-300 font-mono w-4">#{entry.position > 0 ? entry.position : 0}</span>
-                            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${entry.status === "serving" ? "bg-green-500" : "bg-blue-400"}`} />
-                            <span className="text-gray-700 font-medium truncate">{entry.guestName || entry.customer?.name || "Customer"}</span>
+                            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                              entry.status === "serving" ? "bg-green-500" :
+                              entry.bookingType === "appointment" ? "bg-amber-500" :
+                              "bg-blue-400"
+                            }`} />
+                            <span className="text-gray-700 font-medium truncate flex items-center gap-1">
+                              <span>
+                                {entry.bookingType === "appointment" && entry.status === "pending"
+                                  ? "Reserved Appt"
+                                  : (entry.guestName || entry.customer?.name || "Customer")}
+                              </span>
+                              {entry.bookingType === "appointment" && (
+                                <span className="text-[10px] text-amber-700 bg-amber-100 font-medium px-1 rounded">Appt</span>
+                              )}
+                            </span>
                             <span className="text-gray-400 ml-auto shrink-0">{entry.service?.name ?? "—"}</span>
                           </div>
                         ))}

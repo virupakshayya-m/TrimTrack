@@ -7,10 +7,10 @@
 // ---- Weights ----
 const A = 3; // Waiting Time weight
 const B = 0.5; // Profit weight
-const C = 4; // Appointment weight
-const D = 1; // Service Time penalty weight
+const C = 25; // Appointment weight (gives appointment holders chair priority at their reserved slot)
+const D = 0.2; // Service Time penalty weight (minimal penalty so premium/multi-service clients aren't demoted)
 
-export const FAIRNESS_THRESHOLD_MINUTES = 20;
+export const FAIRNESS_THRESHOLD_MINUTES = 25;
 
 export interface QueueCustomer {
   id: string; // Mongoose ObjectId as string

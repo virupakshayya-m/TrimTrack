@@ -86,6 +86,41 @@ router.post("/bookings", protect, async (req: any, res: any) => {
       return res.status(400).json({ error: "Cannot book appointments in the past" });
     }
 
+    // Salon Operating Hours: 09:00 AM to 09:00 PM (open 7 days)
+    const OPEN_MINUTES = 9 * 60; // 09:00 AM = 540 min
+    const CLOSE_MINUTES = 21 * 60; // 09:00 PM = 1260 min
+
+    let startTotalMinutes: number;
+    if (req.body.time && typeof req.body.time === "string" && req.body.time.includes(":")) {
+      const [h, m] = req.body.time.split(":").map(Number);
+      startTotalMinutes = h * 60 + m;
+    } else {
+      startTotalMinutes = arrivalTime.getHours() * 60 + arrivalTime.getMinutes();
+    }
+
+    const endTotalMinutes = startTotalMinutes + serviceTime;
+
+    if (startTotalMinutes < OPEN_MINUTES) {
+      return res.status(400).json({
+        error: "Outside operating hours",
+        message: "The salon opens at 09:00 AM. Please choose a time between 09:00 AM and 09:00 PM.",
+      });
+    }
+
+    if (endTotalMinutes > CLOSE_MINUTES) {
+      const latestStartMin = CLOSE_MINUTES - serviceTime;
+      const latestH = Math.floor(latestStartMin / 60);
+      const latestM = latestStartMin % 60;
+      const latestPeriod = latestH >= 12 ? "PM" : "AM";
+      const displayH = latestH > 12 ? latestH - 12 : latestH === 0 ? 12 : latestH;
+      const displayLatest = `${displayH.toString().padStart(2, "0")}:${latestM.toString().padStart(2, "0")} ${latestPeriod}`;
+
+      return res.status(400).json({
+        error: "Outside operating hours",
+        message: `The salon closes at 09:00 PM. This service takes ${serviceTime} minutes, so the latest booking time is ${displayLatest}.`,
+      });
+    }
+
     // Backend Slot Conflict Prevention: ensure no overlapping appointments for this barber
     const newStart = arrivalTime;
     const newEnd = new Date(newStart.getTime() + serviceTime * 60000);

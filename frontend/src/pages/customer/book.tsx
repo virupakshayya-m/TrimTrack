@@ -81,6 +81,19 @@ export default function CustomerBook() {
     const selectedServiceObj = (services ?? []).find(s => String(s.id) === String(serviceId));
     const currentDuration = selectedServiceObj?.durationMinutes || 30;
 
+    const [h, m] = time.split(":").map(Number);
+    const startMins = h * 60 + m;
+    const endMins = startMins + currentDuration;
+
+    if (startMins < 9 * 60 || endMins > 21 * 60) {
+      toast({
+        title: "Outside Operating Hours",
+        description: "The salon is open from 09:00 AM to 09:00 PM. Appointments must finish before closing.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     if (isSlotConflict(date, time, bookedSlots, currentDuration)) {
       toast({ title: "Time slot taken", description: "This time is already booked. Please choose a different slot.", variant: "destructive" });
       return;
@@ -97,7 +110,8 @@ export default function CustomerBook() {
         barberId: barberId as any,
         serviceId: serviceId ? serviceId as any : undefined,
         scheduledAt,
-      }
+        time,
+      } as any
     });
   };
 
@@ -105,6 +119,23 @@ export default function CustomerBook() {
   const selectedServiceObj = (services ?? []).find(s => String(s.id) === String(serviceId));
   const currentDuration = selectedServiceObj?.durationMinutes || 30;
   const hasConflict = isSlotConflict(date, time, bookedSlots, currentDuration);
+
+  // Operating hours calculations (09:00 AM - 09:00 PM)
+  const [selectedH, selectedM] = time ? time.split(":").map(Number) : [0, 0];
+  const selectedTotalMins = selectedH * 60 + selectedM;
+  const isBeforeOpen = time ? selectedTotalMins < 9 * 60 : false;
+  const isAfterClose = time ? selectedTotalMins + currentDuration > 21 * 60 : false;
+  const isOutOfHours = isBeforeOpen || isAfterClose;
+
+  const nowTimeStr = new Date().toTimeString().slice(0, 5);
+  const minTimeForDate = date === todayStr
+    ? (nowTimeStr > "09:00" ? nowTimeStr : "09:00")
+    : "09:00";
+
+  const maxStartMin = 21 * 60 - currentDuration;
+  const maxH = Math.floor(maxStartMin / 60).toString().padStart(2, "0");
+  const maxM = (maxStartMin % 60).toString().padStart(2, "0");
+  const maxTimeForService = `${maxH}:${maxM}`;
 
   return (
     <div className="max-w-2xl space-y-6">
@@ -145,6 +176,13 @@ export default function CustomerBook() {
               </Select>
             </div>
 
+            <div className="flex items-center gap-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 p-3 rounded-lg">
+              <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>
+                <strong>Salon Hours:</strong> 09:00 AM – 09:00 PM (Monday – Sunday). Appointments must conclude before 09:00 PM.
+              </span>
+            </div>
+
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label className="mb-1.5 block">Date</Label>
@@ -157,16 +195,26 @@ export default function CustomerBook() {
                 />
               </div>
               <div>
-                <Label className="mb-1.5 block">Time</Label>
+                <Label className="mb-1.5 block">Time (09:00 AM – 09:00 PM)</Label>
                 <input
                   type="time"
                   value={time}
                   onChange={e => setTime(e.target.value)}
-                  min={date === todayStr ? new Date().toTimeString().slice(0, 5) : undefined}
-                  className={`w-full rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 ${hasConflict ? "border-red-400 bg-red-50" : "border-gray-200"}`}
+                  min={minTimeForDate}
+                  max={maxTimeForService}
+                  step={900}
+                  className={`w-full rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 ${hasConflict || isOutOfHours ? "border-red-400 bg-red-50" : "border-gray-200"}`}
                 />
                 {hasConflict && (
                   <p className="text-xs text-red-600 mt-1">This time slot is already booked.</p>
+                )}
+                {time && isBeforeOpen && (
+                  <p className="text-xs text-red-600 mt-1">Salon opens at 09:00 AM.</p>
+                )}
+                {time && isAfterClose && (
+                  <p className="text-xs text-red-600 mt-1">
+                    Service ({currentDuration}m) must finish by 09:00 PM closing (latest start: {maxTimeForService}).
+                  </p>
                 )}
               </div>
             </div>
@@ -174,7 +222,7 @@ export default function CustomerBook() {
             <Button
               type="submit"
               className="w-full bg-gray-900 text-white hover:bg-gray-800"
-              disabled={createBooking.isPending || hasConflict}
+              disabled={createBooking.isPending || hasConflict || isOutOfHours || !time || !barberId || !date}
             >
               {createBooking.isPending ? "Booking..." : "Confirm Appointment"}
             </Button>

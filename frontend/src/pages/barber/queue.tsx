@@ -37,13 +37,24 @@ export default function BarberQueue() {
                   <Card key={b.id}>
                     <CardContent className="py-3">
                       <div className="flex items-center gap-3">
-                        <span className="text-lg font-black text-gray-300 w-6">#{i+1}</span>
+                        <span className="text-lg font-black text-gray-300 w-6">#{b.position > 0 ? b.position : i+1}</span>
                         <div className="flex-1">
-                          <div className="font-medium">{b.customer?.name}</div>
+                          <div className="font-medium flex items-center gap-2">
+                            <span>{b.guestName || b.customer?.name || "Customer"}</span>
+                            {b.bookingType === "appointment" && (
+                              <span className="text-[10px] bg-amber-100 text-amber-800 font-medium px-1.5 py-0.5 rounded">
+                                Appointment {b.scheduledAt ? new Date(b.scheduledAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ""}
+                              </span>
+                            )}
+                          </div>
                           <div className="text-xs text-gray-500">{b.service?.name ?? "No service"} • {b.bookingType}</div>
                         </div>
-                        <span className={`text-xs px-2 py-0.5 rounded-full ${b.status === "serving" ? "bg-green-100 text-green-700" : "bg-blue-100 text-blue-700"}`}>
-                          {b.status}
+                        <span className={`text-xs px-2 py-0.5 rounded-full ${
+                          b.status === "serving" ? "bg-green-100 text-green-700" :
+                          b.bookingType === "appointment" && b.status === "pending" ? "bg-amber-100 text-amber-800 font-medium" :
+                          "bg-blue-100 text-blue-700"
+                        }`}>
+                          {b.bookingType === "appointment" && b.status === "pending" ? "Reserved" : b.status}
                         </span>
                       </div>
                     </CardContent>

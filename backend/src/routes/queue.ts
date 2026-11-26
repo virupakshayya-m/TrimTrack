@@ -35,7 +35,7 @@ router.get("/queue", async (req, res) => {
       }).sort({ position: 1, createdAt: 1 });
 
       const activeQueue = allBookings.filter(b =>
-        b.status === "active" || b.status === "serving"
+        b.status === "active" || b.status === "serving" || (b.status === "pending" && b.position > 0)
       );
       const waitlist = allBookings.filter(b => b.status === "waitlisted");
       const upcoming = allBookings.filter(b =>
@@ -162,17 +162,27 @@ router.post("/queue/join", protect, async (req: any, res: any) => {
 // @access  Private
 router.get("/queue/my-position", protect, async (req: any, res: any) => {
   try {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
     const bookings = await Booking.find({
       customerId: req.user._id,
-      status: { $in: ["active", "serving"] }
+      $or: [
+        { status: { $in: ["active", "serving"] } },
+        { status: "pending", bookingType: "appointment", scheduledAt: { $gte: today }, position: { $gt: 0 } }
+      ]
     }).sort({ position: 1, createdAt: -1 });
 
     if (bookings.length === 0) {
       return res.status(404).json({ error: "Not in queue" });
     }
 
-    // Return the best position (lowest number)
-    res.json({ ...bookings[0].toObject(), id: bookings[0]._id });
+    const serving = bookings.find(b => b.status === "serving");
+    const active = bookings.find(b => b.status === "active");
+    const chosen = serving || active || bookings[0];
+
+    // Return the best position
+    res.json({ ...chosen.toObject(), id: chosen._id });
   } catch (error: any) {
     res.status(500).json({ error: "Server Error", message: error.message });
   }
@@ -183,7 +193,7 @@ router.get("/queue/my-position", protect, async (req: any, res: any) => {
 // @access  Private/Staff
 router.post("/queue/walkin", protect, staff, async (req: any, res: any) => {
   try {
-    const { barberId, serviceId, guestName } = req.body;
+    const { barberId, serviceId, guestName, overrideQueueLimit } = req.body;
 
     if (!barberId || !guestName) {
       return res.status(400).json({ error: "Barber ID and Guest Name are required" });
@@ -192,6 +202,22 @@ router.post("/queue/walkin", protect, staff, async (req: any, res: any) => {
     const barber = await Barber.findById(barberId);
     if (!barber) {
       return res.status(404).json({ error: "Barber not found" });
+    }
+
+    if (!barber.isAccepting && !overrideQueueLimit) {
+      return res.status(400).json({ 
+        error: "Barber is not accepting customers",
+        message: "This barber workstation is currently marked as not accepting customers."
+      });
+    }
+
+    const currentCount = await getActiveQueueCount(barberId);
+    if (currentCount >= barber.maxQueueSize && !overrideQueueLimit) {
+      return res.status(400).json({ 
+        error: "Queue is full", 
+        message: `Queue limit reached for this barber (${barber.maxQueueSize} customers max).`,
+        queueFull: true 
+      });
     }
 
     let profit = 0;
@@ -204,7 +230,6 @@ router.post("/queue/walkin", protect, staff, async (req: any, res: any) => {
       }
     }
 
-    const currentCount = await getActiveQueueCount(barberId);
     const arrivalTime = new Date();
     const initialScore = Math.round(calculatePriorityScore({
       arrivalTime,

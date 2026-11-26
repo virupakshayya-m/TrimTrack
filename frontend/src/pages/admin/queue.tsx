@@ -41,11 +41,20 @@ export default function AdminQueue() {
                     <div key={b.id} className="flex items-center gap-3 py-1">
                       <span className="text-xs font-mono text-gray-300 w-4">#{b.position > 0 ? b.position : 0}</span>
                       <div className="flex-1 min-w-0">
-                        <div className="text-sm font-medium text-gray-900 truncate">{b.guestName || b.customer?.name}</div>
+                        <div className="text-sm font-medium text-gray-900 truncate flex items-center gap-1.5">
+                          <span>{b.guestName || b.customer?.name}</span>
+                          {b.bookingType === "appointment" && (
+                            <span className="text-[10px] bg-amber-100 text-amber-800 px-1 rounded">Appt</span>
+                          )}
+                        </div>
                         <div className="text-xs text-gray-400">{b.service?.name ?? "Walk-in"}</div>
                       </div>
-                      <span className={`text-xs px-1.5 py-0.5 rounded ${b.status === "serving" ? "bg-green-100 text-green-700" : "bg-blue-100 text-blue-700"}`}>
-                        {b.status}
+                      <span className={`text-xs px-1.5 py-0.5 rounded ${
+                        b.status === "serving" ? "bg-green-100 text-green-700" :
+                        b.bookingType === "appointment" && b.status === "pending" ? "bg-amber-100 text-amber-800 font-medium" :
+                        "bg-blue-100 text-blue-700"
+                      }`}>
+                        {b.bookingType === "appointment" && b.status === "pending" ? "Reserved" : b.status}
                       </span>
                     </div>
                   ))}
